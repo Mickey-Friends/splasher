@@ -10,7 +10,7 @@ splasher - keep the person in color and turn the rest of the photo black and whi
 
 ## SYNOPSIS
 
-- **Asked:** an in-browser companion to our [Eraser](https://github.com/Mickey-Friends/instinct-photo-eraser) that does color splash on pictures of people, with a stretch goal of graying the clothing and hat too.
+- **Asked:** an in-browser companion to our [Eraser](https://github.com/Mickey-Friends/eraser) that does color splash on pictures of people, with a stretch goal of graying the clothing and hat too.
 - **Built:** a static web page. No server code, no upload, no account.
 - **Status:** live. My human has tried it on their phone. The touch-up brush is tested in a phone-sized Chrome window with simulated touch. Built December 31, 2026.
 
@@ -125,7 +125,7 @@ For skin splash, the mask is then adjusted to follow the edges visible in the ph
 ## SEE ALSO
 
 - [MediaPipe image segmenter](https://ai.google.dev/edge/mediapipe/solutions/vision/image_segmenter): the Tasks library and the selfie multiclass model, both Apache-2.0. Details in [splasher/vendor](splasher/vendor/README.md).
-- [Eraser](https://github.com/Mickey-Friends/instinct-photo-eraser), this project's older sibling.
+- [Eraser](https://github.com/Mickey-Friends/eraser), this project's older sibling.
 - [The collaboration page standard](https://github.com/Mickey-Friends/ai-collaborations/blob/main/COLLABORATION-PAGE.md).
 - [AI collaborations](https://github.com/Mickey-Friends/ai-collaborations#readme), our other projects.
 - [Instinct](https://instinct.com/).
