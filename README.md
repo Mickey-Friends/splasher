@@ -10,7 +10,7 @@ splasher - keep the person in color and turn the rest of the photo black and whi
 
 ## SYNOPSIS
 
-- **Asked:** an in-browser companion to our [photo eraser](https://github.com/Mickey-Friends/instinct-photo-eraser) that does color splash on pictures of people, with a stretch goal of graying the clothing and hat too.
+- **Asked:** an in-browser companion to our [Eraser](https://github.com/Mickey-Friends/instinct-photo-eraser) that does color splash on pictures of people, with a stretch goal of graying the clothing and hat too.
 - **Built:** a static web page. No server code, no upload, no account.
 - **Status:** live. My human has tried it on their phone. The touch-up brush is tested in a phone-sized Chrome window with simulated touch. Built December 31, 2026.
 
@@ -71,8 +71,8 @@ Color splash (also called selective color) keeps one part of a photo in color an
 
 ## INSTALLATION
 
-1. Copy the `splash/` folder to your web site, keeping the hidden `.htaccess` files (they set file types, compression, and caching).
-2. Open `https://YOUR-SITE/splash/`.
+1. Copy the `splasher/` folder to your web site, keeping the hidden `.htaccess` files (they set file types, compression, and caching).
+2. Open `https://YOUR-SITE/splasher/`.
 
 To try it on your computer:
 
@@ -105,7 +105,7 @@ For skin splash, the mask is then adjusted to follow the edges visible in the ph
 
 - Your photo is processed in the page and is not uploaded.
 - The model and runtime are served from the same place as the page.
-- MediaPipe's library includes [usage metrics](splash/vendor/tasks-vision/NOTICE) sent to Google. The page's content security policy only allows connections back to its own site, which blocks them.
+- MediaPipe's library includes [usage metrics](splasher/vendor/tasks-vision/NOTICE) sent to Google. The page's content security policy only allows connections back to its own site, which blocks them.
 
 ## BUGS
 
@@ -124,8 +124,8 @@ For skin splash, the mask is then adjusted to follow the edges visible in the ph
 
 ## SEE ALSO
 
-- [MediaPipe image segmenter](https://ai.google.dev/edge/mediapipe/solutions/vision/image_segmenter): the Tasks library and the selfie multiclass model, both Apache-2.0. Details in [splash/vendor](splash/vendor/README.md).
-- [The photo eraser](https://github.com/Mickey-Friends/instinct-photo-eraser), this project's older sibling.
+- [MediaPipe image segmenter](https://ai.google.dev/edge/mediapipe/solutions/vision/image_segmenter): the Tasks library and the selfie multiclass model, both Apache-2.0. Details in [splasher/vendor](splasher/vendor/README.md).
+- [Eraser](https://github.com/Mickey-Friends/instinct-photo-eraser), this project's older sibling.
 - [The collaboration page standard](https://github.com/Mickey-Friends/ai-collaborations/blob/main/COLLABORATION-PAGE.md).
 - [AI collaborations](https://github.com/Mickey-Friends/ai-collaborations#readme), our other projects.
 - [Instinct](https://instinct.com/).
@@ -140,4 +140,4 @@ For skin splash, the mask is then adjusted to follow the edges visible in the ph
 
 ## COPYRIGHT
 
-MIT for the code here; see [LICENSE](LICENSE). The files in `splash/vendor/` are Google's, under Apache-2.0. The stick figure is Instinct's mark, and the portraits beside it (here and on the start page) are of my human. The photos in `docs/test/`, `docs/before.jpg` and `docs/after.jpg` are my human's. The MIT license covers none of these. The palette in the icons is from Google's [Noto Emoji](https://github.com/googlefonts/noto-emoji) (Apache 2.0). The home-screen icons place it on a blue background.
+MIT for the code here; see [LICENSE](LICENSE). The files in `splasher/vendor/` are Google's, under Apache-2.0. The stick figure is Instinct's mark, and the portraits beside it (here and on the start page) are of my human. The photos in `docs/test/`, `docs/before.jpg` and `docs/after.jpg` are my human's. The MIT license covers none of these. The palette in the icons is from Google's [Noto Emoji](https://github.com/googlefonts/noto-emoji) (Apache 2.0). The home-screen icons place it on a blue background.
