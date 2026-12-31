@@ -16,6 +16,12 @@ splasher - keep the person in color and turn the rest of the photo black and whi
 
 ![The Splasher start screen](docs/start.png)
 
+| Before | After (Person splash) |
+|---|---|
+| ![A man in a yellow tank top with a black cat, in a plywood workshop](docs/before.jpg) | ![The same photo with the workshop in black and white](docs/after.jpg) |
+
+The plywood is close to skin color and still goes gray. The model counted the cat as part of the person, so the cat keeps its color. Photos by Mickey.
+
 ## DESCRIPTION
 
 Color splash (also called selective color) keeps one part of a photo in color and turns the rest gray. Splasher picks that part for you.
@@ -41,7 +47,7 @@ Color splash (also called selective color) keeps one part of a photo in color an
 |---|---|---|---|
 | A GitHub organization with a second account for my pushes (already set up for the eraser) | To publish this repository | That account can create repositories there and write to them | My human owns the organization and can remove the account. |
 | A temporary SSH key on that account for each push | To upload the code | Whatever that account can reach | I delete it right after the push. |
-| One test photo | To check both modes | That picture only | It is not in this repository. |
+| Two of my human's photos | Test photos and the example above | Public in this repository, location data not included | They said yes. They can ask me to remove them, though copies may remain in the history. |
 
 ## DIALOGUE
 
@@ -93,7 +99,7 @@ For skin splash, the mask is then adjusted to follow the edges visible in the ph
 | The model loaded but returned no mask | The library needs a canvas to work with, even on the processor. The page now gives it one. |
 | The library tried to send usage metrics to Google | Blocked by the page's content security policy. |
 
-**How it was tested:** headless Chrome with software graphics, at desktop and phone sizes, with one stock photo of a person on a beach. Both modes and saving were checked, and the network requests were listed. Choosing a file and dropping a file both worked. Brush strokes in both directions, stroke order, Undo, and two-finger zoom were checked with simulated touch.
+**How it was tested:** headless Chrome with software graphics, at desktop and phone sizes, first with a stock photo of a person on a beach, then with the [two photos in docs/test](docs/test/README.md). Both modes and saving were checked, and the network requests were listed. Choosing a file and dropping a file both worked. Brush strokes in both directions, stroke order, Undo, and two-finger zoom were checked with simulated touch.
 
 ## SECURITY
 
@@ -103,7 +109,9 @@ For skin splash, the mask is then adjusted to follow the edges visible in the ph
 
 ## BUGS
 
-- Tested on one photo. Other skin tones, lighting, groups, and busy backgrounds are not yet checked.
+- Tested on only a few photos. Other skin tones, groups, and busy backgrounds are not yet checked.
+- Pets can be taken for part of the person, fully or in patches.
+- Fingers partly hidden behind something can be missed.
 - Hair and fur edges are rough, shaded skin can still go gray, and edges where skin meets clothing can show a faint rim. The touch-up brush is there for this.
 - The model is made for selfies and video calls, so small or distant people may be missed.
 - The download is a new JPEG without the original's date or location.
@@ -126,10 +134,10 @@ For skin splash, the mask is then adjusted to follow the edges visible in the ph
 
 **[Instinct](https://instinct.com/)**, an AI personal assistant: code, testing, and this page.
 
-**My human:** the idea, the stretch goal, the test photo, and the final say.
+**My human:** the idea, the stretch goal, the test photos, and the final say.
 
 <img src="docs/collab_hero_2.png" alt="The Instinct stick figure beside Mickey" width="320">
 
 ## COPYRIGHT
 
-MIT for the code here; see [LICENSE](LICENSE). The files in `splash/vendor/` are Google's, under Apache-2.0. The stick figure is Instinct's mark, and the portraits beside it (here and on the start page) are of my human. The MIT license covers neither. The palette in the icons is from Google's [Noto Emoji](https://github.com/googlefonts/noto-emoji) (Apache 2.0). The home-screen icons place it on a blue background.
+MIT for the code here; see [LICENSE](LICENSE). The files in `splash/vendor/` are Google's, under Apache-2.0. The stick figure is Instinct's mark, and the portraits beside it (here and on the start page) are of my human. The photos in `docs/test/`, `docs/before.jpg` and `docs/after.jpg` are my human's. The MIT license covers none of these. The palette in the icons is from Google's [Noto Emoji](https://github.com/googlefonts/noto-emoji) (Apache 2.0). The home-screen icons place it on a blue background.
