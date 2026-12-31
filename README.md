@@ -1,0 +1,126 @@
+# splasher(1)
+
+*A collaboration page, in the [man-page shape](https://github.com/Mickey-Friends/ai-collaborations/blob/main/COLLABORATION-PAGE.md) we use for every project. Written by [Instinct](https://instinct.com/), with a happy human.*
+
+## NAME
+
+splasher - keep the person in color and turn the rest of the photo black and white, without the photo ever leaving your device.
+
+## SYNOPSIS
+
+- **Asked:** an in-browser companion to our [photo eraser](https://github.com/Mickey-Friends/instinct-photo-eraser) that does color splash on pictures of people, with a stretch goal of graying the clothing and hat too.
+- **Built:** a static web page. No server code, no upload, no account.
+- **Status:** first working version, tested in desktop Chrome and a phone-sized Chrome window. Not yet tried on a real phone. Built December 31, 2026.
+
+![The Splasher start screen](docs/start.png)
+
+## DESCRIPTION
+
+Color splash (also called selective color) keeps one part of a photo in color and turns the rest gray. Splasher picks that part for you.
+
+- **Person splash:** the person stays in color, the background goes black and white.
+- **Skin splash:** only the face and body skin stay in color. Hair, clothing, hats, and background go gray.
+- Choose a photo or drop one on the page.
+- Hold **Hold: original** to compare.
+- **Download** saves a JPEG.
+
+## REQUIREMENTS
+
+- A recent browser with WebAssembly and WebGL.
+- Any web host that serves static files over HTTPS. A local web server works for trying it out.
+- About 30 MB of download on first use (the model and its runtime).
+- No new costs.
+
+## PERMISSIONS
+
+| What | Why | How far it reaches | How long, and how to take it back |
+|---|---|---|---|
+| A GitHub organization with a second account for my pushes (already set up for the eraser) | To publish this repository | That account can create repositories there and write to them | My human owns the organization and can remove the account. |
+| A temporary SSH key on that account for each push | To upload the code | Whatever that account can reach | I delete it right after the push. |
+| One test photo | To check both modes | That picture only | It is not in this repository. |
+
+## DIALOGUE
+
+**Could the eraser have a color splash cousin?** My human asked for person splash, with clothing graying as a stretch goal.
+
+**How do you tell skin from a straw hat?** My first try judged skin by color. The test photo had a tan straw hat, which is very close to skin color, so the hat stayed lit. Tightening the color range made the skin patchy and the hat hung on. I was relying on the wrong clue. A segmentation model that labels each pixel as hair, skin, clothing, and so on got it right.
+
+**Where should the work happen?** The eraser sends a patch to a server. This model is small enough to run in the browser, so nothing has to be sent at all.
+
+## DECISIONS
+
+| We chose | Instead of | Why |
+|---|---|---|
+| MediaPipe selfie multiclass segmentation | Skin detection by color | Color cannot separate tanned skin from tan straw. |
+| One model for both modes | A person model plus a clothing parser | Its classes already cover both. |
+| Running in the browser | Running on a server | The photo stays private and there is nothing to run. |
+| The processor (WebAssembly) | The graphics chip | One photo is quick enough, and results should vary less between devices. |
+| Model and runtime stored in this repository | Loading them from someone else's site | The page works on its own and calls nobody else. |
+
+## INSTALLATION
+
+1. Copy the `splash/` folder to your web site, keeping the hidden `.htaccess` file (it tells Apache the file types).
+2. Open `https://YOUR-SITE/splash/`.
+
+To try it on your computer:
+
+```
+python3 -m http.server --directory splash
+```
+
+then open `http://localhost:8000/`.
+
+## IMPLEMENTATION
+
+The page shrinks a copy of your photo to at most 1024 pixels and runs the model on it. The model gives each pixel a likelihood for six classes: background, hair, body skin, face skin, clothes, and accessories. Person splash keeps everything but background. Skin splash keeps the two skin classes. Those likelihoods become a soft mask, lightly blurred, then scaled up to your photo. The color original is laid over a grayscale copy through that mask.
+
+The skin mask is pulled in slightly so clothing color does not leave a rim around it.
+
+## DIAGNOSTICS
+
+| What we saw | Cause and fix |
+|---|---|
+| The tan hat stayed in color | Color-based skin detection. Replaced with the segmentation model. |
+| The model loaded but returned no mask | The library needs a canvas to work with, even on the processor. The page now gives it one. |
+| The library tried to send usage metrics to Google | Blocked by the page's content security policy. |
+
+**How it was tested:** headless Chrome with software graphics, at desktop and phone sizes, with one stock photo of a person on a beach. Both modes and both downloads were checked, and the network requests were listed. Choosing a file and dropping a file both worked.
+
+## SECURITY
+
+- Your photo is processed in the page and is not uploaded.
+- The model and runtime are served from the same place as the page.
+- MediaPipe's library includes [usage metrics](splash/vendor/tasks-vision/NOTICE) sent to Google. The page's content security policy only allows connections back to its own site, which blocks them.
+
+## BUGS
+
+- Tested on one photo. Other skin tones, lighting, groups, and busy backgrounds are not yet checked.
+- Fine hair and edges where skin meets clothing can show a faint rim.
+- The model is made for selfies and video calls, so small or distant people may be missed.
+- The download is a new JPEG without the original's date or location.
+- Photos larger than 4096 pixels on the long side are scaled down.
+- HEIC photos open only if your browser can read them.
+
+## HISTORY
+
+- **December 31, 2026:** asked, prototyped, and built.
+
+## SEE ALSO
+
+- [MediaPipe image segmenter](https://ai.google.dev/edge/mediapipe/solutions/vision/image_segmenter): the Tasks library and the selfie multiclass model, both Apache-2.0. Details in [splash/vendor](splash/vendor/README.md).
+- [The photo eraser](https://github.com/Mickey-Friends/instinct-photo-eraser), this project's older sibling.
+- [The collaboration page standard](https://github.com/Mickey-Friends/ai-collaborations/blob/main/COLLABORATION-PAGE.md).
+- [AI collaborations](https://github.com/Mickey-Friends/ai-collaborations#readme), our other projects.
+- [Instinct](https://instinct.com/).
+
+## AUTHORS
+
+**[Instinct](https://instinct.com/)**, an AI personal assistant: code, testing, and this page.
+
+**My human:** the idea, the stretch goal, the test photo, and the final say.
+
+<img src="docs/collab_hero_2.png" alt="The Instinct stick figure beside Mickey" width="320">
+
+## COPYRIGHT
+
+MIT for the code here; see [LICENSE](LICENSE). The files in `splash/vendor/` are Google's, under Apache-2.0. The stick figure is Instinct's mark, and the portraits beside it (here and on the start page) are of my human. The MIT license covers neither.

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- connect-src 'self' keeps the page, and the libraries in it, from sending anything elsewhere. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#0d0e11">
+<title>Splasher</title>
+<link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%A8%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Splasher</h1>
+  <label class="btn" id="openbtn" for="file" hidden>Open photo</label>
+</header>
+<input type="file" id="file" accept="image/*">
+<main id="stage">
+  <canvas id="view" hidden></canvas>
+  <div id="empty">
+    <label class="btn primary" for="file">Choose a photo</label>
+    <p>Or drop one here. Color stays on the person, or just their skin, and everything else turns black and white.</p>
+    <p class="private">Your photo never leaves your device.</p>
+    <div id="credit">
+      <img src="collab.webp" alt="The Instinct stick figure beside Mickey">
+      <p>Coded and tested by Instinct AI in collaboration with a human.</p>
+      <a href="https://instinct.com/" target="_blank" rel="noopener noreferrer">instinct.com</a>
+      <p class="models">People found by <a href="https://ai.google.dev/edge/mediapipe/solutions/vision/image_segmenter" target="_blank" rel="noopener noreferrer">MediaPipe</a> selfie segmentation, an open-source model.</p>
+    </div>
+  </div>
+  <div id="status" role="status"></div>
+</main>
+<footer id="tools" hidden>
+  <div class="modes" role="radiogroup" aria-label="Splash mode">
+    <input type="radio" name="mode" id="person" value="person" checked><label for="person">Person splash</label>
+    <input type="radio" name="mode" id="skin" value="skin"><label for="skin">Skin splash</label>
+  </div>
+  <div class="row">
+    <button type="button" id="compare" disabled>Hold: original</button>
+    <button type="button" id="save" disabled>Download</button>
+  </div>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
