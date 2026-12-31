@@ -39,13 +39,73 @@ function loadSegmenter() {
 }
 
 // Turn "how likely is this pixel to be kept" into a soft-edged alpha mask.
-function makeMask(conf, classes, w, h, lo, hi) {
+// Mean of each pixel's (2r+1) square, using running sums.
+function boxMean(src, w, h, r) {
+  const tmp = new Float32Array(w * h), out = new Float32Array(w * h);
+  const pass = (from, to, lines, len, step, stride) => {
+    for (let l = 0; l < lines; l++) {
+      const at = (i) => from[l * stride + Math.min(len - 1, Math.max(0, i)) * step];
+      let sum = 0;
+      for (let i = -r; i <= r; i++) sum += at(i);
+      for (let i = 0; i < len; i++) { to[l * stride + i * step] = sum / (2 * r + 1); sum += at(i + r + 1) - at(i - r); }
+    }
+  };
+  pass(src, tmp, h, w, 1, w);
+  pass(tmp, out, w, h, w, 1);
+  return out;
+}
+
+// Color "guided filter" (He et al.): move the mask's edges onto the edges you can see in the photo,
+// so shaded skin near a boundary keeps its color.
+function followEdges(p, rgba, w, h, r = 8, eps = 1e-3) {
+  const n = w * h, mean = (a) => boxMean(a, w, h, r);
+  const I = [0, 1, 2].map((c) => Float32Array.from({ length: n }, (_, i) => rgba[i * 4 + c] / 255));
+  const times = (a, b) => a.map((v, i) => v * b[i]);
+  const mI = I.map(mean), mp = mean(p);
+  const cov = I.map((c, k) => { const m = mean(times(c, p)); return m.map((v, i) => v - mI[k][i] * mp[i]); });
+  const [rr, rg, rb, gg, gb, bb] = [[0, 0], [0, 1], [0, 2], [1, 1], [1, 2], [2, 2]].map(([x, y]) => {
+    const m = mean(times(I[x], I[y]));
+    return m.map((v, i) => v - mI[x][i] * mI[y][i] + (x === y ? eps : 0));
+  });
+  const a = [new Float32Array(n), new Float32Array(n), new Float32Array(n)], b = new Float32Array(n);
+  for (let i = 0; i < n; i++) {  // solve the 3x3 system for each pixel
+    const A = gg[i] * bb[i] - gb[i] * gb[i], B = gb[i] * rb[i] - rg[i] * bb[i], C = rg[i] * gb[i] - gg[i] * rb[i];
+    const D = rr[i] * bb[i] - rb[i] * rb[i], E = rg[i] * rb[i] - rr[i] * gb[i], F = rr[i] * gg[i] - rg[i] * rg[i];
+    const det = rr[i] * A + rg[i] * B + rb[i] * C, x = cov[0][i], y = cov[1][i], z = cov[2][i];
+    a[0][i] = (A * x + B * y + C * z) / det;
+    a[1][i] = (B * x + D * y + E * z) / det;
+    a[2][i] = (C * x + E * y + F * z) / det;
+    b[i] = mp[i] - a[0][i] * mI[0][i] - a[1][i] * mI[1][i] - a[2][i] * mI[2][i];
+  }
+  const ma = a.map(mean), mb = mean(b);
+  return mb.map((v, i) => Math.min(1, Math.max(0, v + ma[0][i] * I[0][i] + ma[1][i] * I[1][i] + ma[2][i] * I[2][i])));
+}
+
+// Drop faint islands: keep only patches that touch a pixel the model was sure about.
+function dropStrays(a, sure, w, h) {
+  const seen = new Uint8Array(w * h), todo = [];
+  const visit = (i) => { if (!seen[i] && a[i] > 0) { seen[i] = 1; todo.push(i); } };
+  for (let i = 0; i < a.length; i++) if (sure[i] > 0.8) visit(i);
+  while (todo.length) {
+    const i = todo.pop(), x = i % w;
+    if (x > 0) visit(i - 1);
+    if (x < w - 1) visit(i + 1);
+    if (i >= w) visit(i - w);
+    if (i < w * (h - 1)) visit(i + w);
+  }
+  for (let i = 0; i < a.length; i++) if (!seen[i]) a[i] = 0;
+}
+
+function makeMask(conf, classes, w, h, guide) {
   const a = new Float32Array(w * h);
   for (const c of classes) for (let i = 0; i < a.length; i++) a[i] += conf[c][i];
+  const sure = guide && a.slice();
+  if (guide) a.set(followEdges(a, guide, w, h));
   for (let i = 0; i < a.length; i++) {
-    const t = Math.min(1, Math.max(0, (a[i] - lo) / (hi - lo)));
+    const t = Math.min(1, Math.max(0, (a[i] - 0.3) / 0.4));
     a[i] = t * t * (3 - 2 * t);
   }
+  if (guide) dropStrays(a, sure, w, h);
   const out = canvas(w, h), img = new ImageData(w, h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {  // 3x3 feather
     let sum = 0, n = 0;
@@ -199,8 +259,8 @@ async function open(file) {
     result.close();
     let person = 0;
     for (let i = 0; i < w * h; i++) if (conf[0][i] < 0.5) person++;
-    // Skin sits right against clothing, so its edge is pulled in a little to avoid a colored rim.
-    masks = { person: makeMask(conf, KEEP.person, w, h, 0.3, 0.7), skin: makeMask(conf, KEEP.skin, w, h, 0.55, 0.9) };
+    const pixels = small.getContext('2d').getImageData(0, 0, small.width, small.height).data;
+    masks = { person: makeMask(conf, KEEP.person, w, h), skin: makeMask(conf, KEEP.skin, w, h, pixels) };
     grayPhoto = makeGray(source);
     fileName = file.name.replace(/\.[^.]*$/, '') || 'photo';
     render();
@@ -308,6 +368,20 @@ view.addEventListener('wheel', (e) => {
   draw();
 }, { passive: false });
 new ResizeObserver(resize).observe(stage);
+
+// The ? button shows or hides the names under the icons. Remembered on this device.
+function showNames(on) {
+  document.body.classList.toggle('names', on);
+  $('help').setAttribute('aria-pressed', on);
+  $('help').title = on ? 'Hide button names' : 'Show button names';
+  $('help').setAttribute('aria-label', $('help').title);
+}
+$('help').addEventListener('click', () => {
+  const on = !document.body.classList.contains('names');
+  showNames(on);
+  try { localStorage.setItem('splash-names', on ? '1' : ''); } catch {}
+});
+try { showNames(localStorage.getItem('splash-names') === '1'); } catch {}
 
 $('undo').addEventListener('click', () => { strokes.pop(); render(); });
 $('fit').addEventListener('click', fit);

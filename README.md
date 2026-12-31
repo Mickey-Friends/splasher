@@ -25,7 +25,8 @@ Color splash (also called selective color) keeps one part of a photo in color an
 - Choose a photo or drop one on the page.
 - Touch up by hand: **Restore color** paints the original color back, **Remove color** paints it gray. One finger paints, two zoom and move. There is a size slider, a magnifier, and **Undo**.
 - Hold **Hold: original** to compare.
-- **Download** saves a JPEG.
+- **Save** downloads a JPEG.
+- Buttons are icons. Tap **?** to show or hide their names.
 
 ## REQUIREMENTS
 
@@ -79,19 +80,20 @@ then open `http://localhost:8000/`.
 
 The page shrinks a copy of your photo to at most 1024 pixels and runs the model on it. The model gives each pixel a likelihood for six classes: background, hair, body skin, face skin, clothes, and accessories. Person splash keeps everything but background. Skin splash keeps the two skin classes. Those likelihoods become a soft mask, lightly blurred, then scaled up to your photo. The color original is laid over a grayscale copy through that mask.
 
-Brush strokes are applied over the splash in the order you made them, so they stay when you switch modes. Each one paints with pixels from the original or from the grayscale copy, at full photo size, and Download includes them.
+Brush strokes are applied over the splash in the order you made them, so they stay when you switch modes. Each one paints with pixels from the original or from the grayscale copy, at full photo size, and Save includes them.
 
-The skin mask is pulled in slightly so clothing color does not leave a rim around it.
+For skin splash, the mask is then adjusted to follow the edges visible in the photo (a color guided filter), and faint stray patches are dropped. This keeps more of the shaded skin near boundaries.
 
 ## DIAGNOSTICS
 
 | What we saw | Cause and fix |
 |---|---|
+| Shaded skin near edges turned gray | My first mask was pulled in too tight. The skin mask now follows the photo's edges. |
 | The tan hat stayed in color | Color-based skin detection. Replaced with the segmentation model. |
 | The model loaded but returned no mask | The library needs a canvas to work with, even on the processor. The page now gives it one. |
 | The library tried to send usage metrics to Google | Blocked by the page's content security policy. |
 
-**How it was tested:** headless Chrome with software graphics, at desktop and phone sizes, with one stock photo of a person on a beach. Both modes and both downloads were checked, and the network requests were listed. Choosing a file and dropping a file both worked. Brush strokes in both directions, stroke order, Undo, and two-finger zoom were checked with simulated touch.
+**How it was tested:** headless Chrome with software graphics, at desktop and phone sizes, with one stock photo of a person on a beach. Both modes and saving were checked, and the network requests were listed. Choosing a file and dropping a file both worked. Brush strokes in both directions, stroke order, Undo, and two-finger zoom were checked with simulated touch.
 
 ## SECURITY
 
@@ -102,7 +104,7 @@ The skin mask is pulled in slightly so clothing color does not leave a rim aroun
 ## BUGS
 
 - Tested on one photo. Other skin tones, lighting, groups, and busy backgrounds are not yet checked.
-- Fine hair and edges where skin meets clothing can show a faint rim.
+- Hair and fur edges are rough, shaded skin can still go gray, and edges where skin meets clothing can show a faint rim. The touch-up brush is there for this.
 - The model is made for selfies and video calls, so small or distant people may be missed.
 - The download is a new JPEG without the original's date or location.
 - Photos larger than 4096 pixels on the long side are scaled down.

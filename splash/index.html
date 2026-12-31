@@ -18,7 +18,10 @@
 <body>
 <header>
   <h1>Splasher</h1>
-  <label class="btn" id="openbtn" for="file" hidden>Open photo</label>
+  <div class="right">
+    <button type="button" class="icon" id="help" aria-pressed="false" aria-label="Show button names" title="Show button names"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.3 9.3a2.8 2.8 0 1 1 4 2.6c-.9.45-1.3 1-1.3 2"/><path d="M12 17.2v.1"/></svg></button>
+    <label class="btn icon" id="openbtn" for="file" aria-label="Open photo" title="Open photo" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m5 18 5-5 3.5 3.5L16 14l4 4"/></svg><span>Open photo</span></label>
+  </div>
 </header>
 <input type="file" id="file" accept="image/*">
 <main id="stage">
@@ -38,20 +41,20 @@
 </main>
 <footer id="tools" hidden>
   <div class="modes" role="radiogroup" aria-label="Splash mode">
-    <input type="radio" name="mode" id="person" value="person" checked><label for="person">Person splash</label>
-    <input type="radio" name="mode" id="skin" value="skin"><label for="skin">Skin splash</label>
+    <input type="radio" name="mode" id="person" aria-label="Person splash" value="person" checked><label for="person" title="Person splash"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4"/><path d="M4 21c0-4.5 3.6-7 8-7s8 2.5 8 7"/></svg><span>Person splash</span></label>
+    <input type="radio" name="mode" id="skin" aria-label="Skin splash" value="skin"><label for="skin" title="Skin splash"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11M11 11V4a1.5 1.5 0 0 1 3 0v7M14 11V5.5a1.5 1.5 0 0 1 3 0V14c0 4.5-2.5 7-6 7-2.6 0-4-1.200-5.5-3.800L3.700 14a1.5 1.5 0 0 1 2.500-1.600L8 14.500"/></svg><span>Skin splash</span></label>
   </div>
   <div class="modes" role="radiogroup" aria-label="Touch-up brush">
-    <input type="radio" name="brush" id="brush-off" value="off" checked><label for="brush-off">Move</label>
-    <input type="radio" name="brush" id="brush-color" value="color"><label for="brush-color">Restore color</label>
-    <input type="radio" name="brush" id="brush-gray" value="gray"><label for="brush-gray">Remove color</label>
+    <input type="radio" name="brush" id="brush-off" aria-label="Move" value="off" checked><label for="brush-off" title="Move"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M9.500 5.500 12 3l2.500 2.500M9.500 18.500 12 21l2.500-2.500M5.500 9.500 3 12l2.500 2.500M18.500 9.500 21 12l-2.500 2.500"/></svg><span>Move</span></label>
+    <input type="radio" name="brush" id="brush-color" aria-label="Restore color" value="color"><label for="brush-color" title="Restore color"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3.500 4.200 6.500 7.600 6.500 11.200a6.500 6.500 0 0 1-13 0C5.500 10.600 8.500 7.200 12 3z"/><circle cx="9.600" cy="13.500" r="1.500" fill="#ff5a5f" stroke="none"/><circle cx="14.400" cy="13.500" r="1.500" fill="#ffd23f" stroke="none"/><circle cx="12" cy="17.300" r="1.500" fill="#35d07f" stroke="none"/></svg><span>Restore color</span></label>
+    <input type="radio" name="brush" id="brush-gray" aria-label="Remove color" value="gray"><label for="brush-gray" title="Remove color"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3.500 4.200 6.500 7.600 6.500 11.200a6.500 6.500 0 0 1-13 0C5.500 10.600 8.500 7.200 12 3z"/><path d="M12 3v17.700a6.500 6.500 0 0 1-6.500-6.500C5.500 10.600 8.500 7.200 12 3z" fill="#9aa0aa" stroke="none"/><path d="M4 4l16 17"/></svg><span>Remove color</span></label>
   </div>
   <label class="size">Size<input type="range" id="size" min="6" max="90" value="36" disabled></label>
   <div class="row">
-    <button type="button" id="undo" disabled>Undo</button>
-    <button type="button" id="fit">Fit</button>
-    <button type="button" id="compare" disabled>Hold: original</button>
-    <button type="button" id="save" disabled>Download</button>
+    <button type="button" id="undo" aria-label="Undo" title="Undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5"/><path d="M4 10h10a5 5 0 0 1 0 10h-3"/></svg><span>Undo</span></button>
+    <button type="button" id="fit" aria-label="Fit" title="Fit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><rect x="8.500" y="8.500" width="7" height="7" rx="1"/></svg><span>Fit</span></button>
+    <button type="button" id="compare" aria-label="Hold: original" title="Hold: original" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/></svg><span>Hold: original</span></button>
+    <button type="button" id="save" aria-label="Save" title="Save" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500v11M7.500 10.500 12 15l4.500-4.500"/><path d="M4 16.500V19a1.500 1.500 0 0 0 1.500 1.500h13A1.500 1.500 0 0 0 20 19v-2.500"/></svg><span>Save</span></button>
   </div>
 </footer>
 <script type="module" src="app.js"></script>
