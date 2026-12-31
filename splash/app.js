@@ -97,7 +97,7 @@ async function open(file) {
   view.hidden = $('tools').hidden = $('openbtn').hidden = false;
   $('empty').hidden = true;
   $('save').disabled = $('compare').disabled = true;
-  status('Finding the person (the first time loads about 30 MB)...');
+  status('Finding the person (the first time loads about 21 MB)...');
   await nextFrame();
 
   try {

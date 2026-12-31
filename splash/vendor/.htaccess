@@ -1,0 +1,5 @@
+# The model and runtime are large and rarely change: keep them for 30 days.
+# Rename a file or its folder when you update it.
+<IfModule mod_headers.c>
+Header set Cache-Control "public, max-age=2592000"
+</IfModule>

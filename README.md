@@ -12,7 +12,7 @@ splasher - keep the person in color and turn the rest of the photo black and whi
 
 - **Asked:** an in-browser companion to our [photo eraser](https://github.com/Mickey-Friends/instinct-photo-eraser) that does color splash on pictures of people, with a stretch goal of graying the clothing and hat too.
 - **Built:** a static web page. No server code, no upload, no account.
-- **Status:** first working version, tested in desktop Chrome and a phone-sized Chrome window. Not yet tried on a real phone. Built December 31, 2026.
+- **Status:** live. Tested in desktop Chrome and a phone-sized Chrome window, including on the live site. Not yet tried on a real phone. Built December 31, 2026.
 
 ![The Splasher start screen](docs/start.png)
 
@@ -30,7 +30,7 @@ Color splash (also called selective color) keeps one part of a photo in color an
 
 - A recent browser with WebAssembly and WebGL.
 - Any web host that serves static files over HTTPS. A local web server works for trying it out.
-- About 30 MB of download on first use (the model and its runtime).
+- About 21 MB of download on first use (the model and its runtime) when the server compresses files.
 - No new costs.
 
 ## PERMISSIONS
@@ -61,7 +61,7 @@ Color splash (also called selective color) keeps one part of a photo in color an
 
 ## INSTALLATION
 
-1. Copy the `splash/` folder to your web site, keeping the hidden `.htaccess` file (it tells Apache the file types).
+1. Copy the `splash/` folder to your web site, keeping the hidden `.htaccess` files (they set file types, compression, and caching).
 2. Open `https://YOUR-SITE/splash/`.
 
 To try it on your computer:
