@@ -238,7 +238,7 @@ async function open(file) {
   $('brush-off').checked = true; brushChanged();
   delete view.dataset.mode;
   $('undo').disabled = true;
-  view.hidden = $('tools').hidden = $('openbtn').hidden = false;
+  view.hidden = $('tools').hidden = $('openbtn').hidden = $('help').hidden = false;
   $('empty').hidden = true;
   $('save').disabled = $('compare').disabled = true;
   status('Finding the person (the first time loads about 21 MB)...');
@@ -376,7 +376,6 @@ function names(on) {
   for (const el of document.querySelectorAll('[data-label]')) {
     const r = el.getBoundingClientRect();
     if (!r.width) continue; // not on screen
-    if (el.id === 'help' && !$('openbtn').hidden) continue; // no room beside Open photo
     if (el.htmlFor && $(el.htmlFor).checked) continue; // the active mode already shows its name
     const t = document.createElement('div');
     t.className = 'tipname';
