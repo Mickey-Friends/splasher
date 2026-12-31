@@ -32,7 +32,7 @@ Color splash (also called selective color) keeps one part of a photo in color an
 - Touch up by hand: **Restore color** paints the original color back, **Remove color** paints it gray. One finger paints, two zoom and move. There is a size slider, a magnifier, and **Undo**.
 - Hold **Hold: original** to compare.
 - **Save** downloads a JPEG.
-- Buttons are icons. Tap **?** to show or hide their names.
+- Buttons are icons. Press and hold **?** to see their names, as in the eraser.
 
 ## REQUIREMENTS
 

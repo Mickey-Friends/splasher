@@ -369,19 +369,30 @@ view.addEventListener('wheel', (e) => {
 }, { passive: false });
 new ResizeObserver(resize).observe(stage);
 
-// The ? button shows or hides the names under the icons. Remembered on this device.
-function showNames(on) {
-  document.body.classList.toggle('names', on);
-  $('help').setAttribute('aria-pressed', on);
-  $('help').title = on ? 'Hide button names' : 'Show button names';
-  $('help').setAttribute('aria-label', $('help').title);
+// Hold ? to see what the buttons are, the same as in the photo eraser.
+function names(on) {
+  document.querySelectorAll('.tipname').forEach((t) => t.remove());
+  if (!on) return;
+  for (const el of document.querySelectorAll('[data-label]')) {
+    const r = el.getBoundingClientRect();
+    if (!r.width) continue; // not on screen
+    if (el.id === 'help' && !$('openbtn').hidden) continue; // no room beside Open photo
+    if (el.htmlFor && $(el.htmlFor).checked) continue; // the active mode already shows its name
+    const t = document.createElement('div');
+    t.className = 'tipname';
+    t.textContent = el.dataset.label;
+    document.body.appendChild(t);
+    const w = t.offsetWidth, below = el.closest('header');
+    t.style.left = `${Math.min(Math.max(r.left + r.width / 2 - w / 2, 4), innerWidth - w - 4)}px`;
+    t.style.top = `${below ? r.bottom + 4 : r.top - t.offsetHeight + 4}px`;
+  }
 }
-$('help').addEventListener('click', () => {
-  const on = !document.body.classList.contains('names');
-  showNames(on);
-  try { localStorage.setItem('splash-names', on ? '1' : ''); } catch {}
-});
-try { showNames(localStorage.getItem('splash-names') === '1'); } catch {}
+$('help').addEventListener('pointerdown', () => names(true));
+$('help').addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+for (const type of ['pointerup', 'pointerleave', 'pointercancel', 'blur']) $('help').addEventListener(type, () => names(false));
+$('help').addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') names(true); });
+$('help').addEventListener('keyup', () => names(false));
+$('help').addEventListener('contextmenu', (e) => e.preventDefault());
 
 $('undo').addEventListener('click', () => { strokes.pop(); render(); });
 $('fit').addEventListener('click', fit);
