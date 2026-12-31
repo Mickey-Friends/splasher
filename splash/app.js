@@ -10,12 +10,18 @@ const MASK_SIDE = 1024;  // the mask is worked out at this size, then scaled up
 const KEEP = { person: [1, 2, 3, 4, 5], skin: [2, 3] };
 
 const $ = (id) => document.getElementById(id);
-const view = $('view'), ctx = view.getContext('2d');
+const view = $('view'), ctx = view.getContext('2d'), stage = $('stage');
 let segmenter, photo, grayPhoto, masks, job = 0, fileName = 'photo';
+let work;  // the result at full size: the splash, then your brush strokes
+let strokes = [], current = null, finger = null, hover = null, pan = null, pinch = null, comparing = false;
+let scale = 1, fitScale = 1, tx = 0, ty = 0;
+const pointers = new Map();
 
 const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 const status = (text) => { $('status').textContent = text; };
 const mode = () => document.querySelector('input[name=mode]:checked').value;
+const brush = () => document.querySelector('input[name=brush]:checked').value;
+const dpr = () => window.devicePixelRatio || 1;
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
 
 function loadSegmenter() {
@@ -60,17 +66,92 @@ function makeGray(source) {
   return out;
 }
 
-function render(original = false) {
+/* ---------- the result: splash first, then brush strokes in the order you made them ---------- */
+function paintStroke(g, s, from = 0) {
+  // The brush paints with pixels from the color original or the gray copy, lined up with the photo.
+  const paint = g.createPattern(s.type === 'color' ? photo : grayPhoto, 'no-repeat');
+  g.fillStyle = g.strokeStyle = paint;
+  g.lineCap = g.lineJoin = 'round';
+  g.lineWidth = 2 * s.r;
+  g.beginPath();
+  if (s.pts.length === 1) { g.arc(s.pts[0][0], s.pts[0][1], s.r, 0, 7); g.fill(); return; }
+  for (const [x, y] of s.pts.slice(Math.max(0, from - 1))) g.lineTo(x, y);
+  g.stroke();
+}
+
+// Rebuild the result from scratch: after a mode change, an undo, or a cancelled stroke.
+function render() {
   if (!masks) return;
-  ctx.clearRect(0, 0, view.width, view.height);
-  if (original) { ctx.drawImage(photo, 0, 0); return; }
-  const color = canvas(view.width, view.height), c = color.getContext('2d');
+  const color = canvas(work.width, work.height), c = color.getContext('2d');
   c.drawImage(photo, 0, 0);
   c.globalCompositeOperation = 'destination-in';
-  c.drawImage(masks[mode()], 0, 0, view.width, view.height);
-  ctx.drawImage(grayPhoto, 0, 0);
-  ctx.drawImage(color, 0, 0);
+  c.drawImage(masks[mode()], 0, 0, work.width, work.height);
+  const g = work.getContext('2d');
+  g.drawImage(grayPhoto, 0, 0);
+  g.drawImage(color, 0, 0);
+  for (const s of strokes) paintStroke(g, s);
   view.dataset.mode = mode();
+  view.dataset.strokes = strokes.length;
+  $('undo').disabled = !strokes.length;
+  draw();
+}
+
+/* ---------- the screen: zoom, pan, brush outline and magnifier ---------- */
+function draw() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, view.width, view.height);
+  if (!work) return;
+  ctx.setTransform(scale, 0, 0, scale, tx, ty);
+  ctx.drawImage(comparing ? photo : work, 0, 0);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (comparing || brush() === 'off') return;
+  if (hover) ring(hover[0], hover[1], Number($('size').value) / 2 * dpr());
+  if (current && finger) magnify();
+}
+
+function ring(x, y, r) {
+  for (const [color, width] of [['#000', 3], ['#fff', 1.5]]) {
+    ctx.strokeStyle = color; ctx.lineWidth = width * dpr(); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke();
+  }
+}
+
+// A magnified view of what is under your finger, in a top corner it isn't covering.
+function magnify() {
+  const d = dpr(), zoom = 2, edge = 10 * d;
+  const R = Math.min(64 * d, view.width / 4, view.height / 4);
+  const [px, py] = finger;
+  const busyCorner = px < 2 * R + edge + 40 * d && py < 2 * R + edge + 60 * d;
+  const cx = busyCorner ? view.width - edge - R : edge + R, cy = edge + R, half = R / zoom;
+  const bit = canvas(Math.ceil(2 * half), Math.ceil(2 * half));
+  bit.getContext('2d').drawImage(view, px - half, py - half, 2 * half, 2 * half, 0, 0, 2 * half, 2 * half);
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.clip();
+  ctx.fillStyle = '#0d0e11'; ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+  ctx.drawImage(bit, 0, 0, 2 * half, 2 * half, cx - R, cy - R, 2 * R, 2 * R);
+  ring(cx, cy, Number($('size').value) / 2 * d * zoom);
+  ctx.restore();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 * d; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke();
+}
+
+function fit() {
+  if (!work) return;
+  fitScale = Math.min(view.width / work.width, view.height / work.height);
+  scale = fitScale;
+  tx = (view.width - work.width * scale) / 2; ty = (view.height - work.height * scale) / 2;
+  draw();
+}
+
+function resize() {
+  const r = stage.getBoundingClientRect();
+  const w = Math.round(r.width * dpr()), h = Math.round(r.height * dpr());
+  if (w === view.width && h === view.height) return;
+  view.width = w; view.height = h;
+  fit();
+}
+
+function zoomAt(x, y, factor) {
+  const next = Math.min(Math.max(scale * factor, fitScale * 0.5), Math.max(fitScale * 12, 4));
+  tx = x - (x - tx) * next / scale; ty = y - (y - ty) * next / scale; scale = next;
 }
 
 async function open(file) {
@@ -91,13 +172,18 @@ async function open(file) {
 
   // Show the photo while the model works.
   masks = undefined; photo = source;
-  view.width = source.width; view.height = source.height;
-  ctx.drawImage(source, 0, 0);
+  work = canvas(source.width, source.height);
+  work.getContext('2d').drawImage(source, 0, 0);
+  strokes = []; current = null; pointers.clear(); pan = pinch = null;
+  $('brush-off').checked = true; brushChanged();
   delete view.dataset.mode;
+  $('undo').disabled = true;
   view.hidden = $('tools').hidden = $('openbtn').hidden = false;
   $('empty').hidden = true;
   $('save').disabled = $('compare').disabled = true;
   status('Finding the person (the first time loads about 21 MB)...');
+  view.width = view.height = 0;
+  resize();
   await nextFrame();
 
   try {
@@ -127,22 +213,116 @@ async function open(file) {
 }
 
 $('file').addEventListener('change', (e) => { open(e.target.files[0]); e.target.value = ''; });
-document.querySelectorAll('input[name=mode]').forEach((r) => r.addEventListener('change', () => render()));
+document.querySelectorAll('input[name=mode]').forEach((r) => r.addEventListener('change', render));
 addEventListener('dragover', (e) => { e.preventDefault(); $('stage').classList.add('drop'); });
 addEventListener('dragleave', (e) => { if (!e.relatedTarget) $('stage').classList.remove('drop'); });
 addEventListener('drop', (e) => { e.preventDefault(); $('stage').classList.remove('drop'); open(e.dataTransfer.files[0]); });
 
+/* ---------- brush ---------- */
+function brushChanged() {
+  const on = brush() !== 'off';
+  $('size').disabled = !on;
+  view.classList.toggle('painting', on);
+  hover = null;
+  draw();
+}
+document.querySelectorAll('input[name=brush]').forEach((r) => r.addEventListener('change', brushChanged));
+// The size is remembered on this device. Storage can be blocked, so never depend on it.
+try { const v = Number(localStorage.getItem('splash-size')); if (v) $('size').value = v; } catch {}
+$('size').addEventListener('input', () => {
+  try { localStorage.setItem('splash-size', $('size').value); } catch {}
+  hover = [view.width / 2, view.height / 2]; draw();
+});
+$('size').addEventListener('change', () => { hover = null; draw(); });
+
+const pos = (e) => { const r = view.getBoundingClientRect(), d = view.width / r.width; return [(e.clientX - r.left) * d, (e.clientY - r.top) * d]; };
+const toImage = (p) => [(p[0] - tx) / scale, (p[1] - ty) / scale];
+const spread = () => {
+  const [a, b] = [...pointers.values()];
+  return { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };
+};
+
+// One finger paints (or moves the photo when the brush is off). Two fingers zoom and move.
+view.addEventListener('pointerdown', (e) => {
+  if (!work) return;
+  e.preventDefault();
+  try { view.setPointerCapture(e.pointerId); } catch {}
+  const p = pos(e);
+  pointers.set(e.pointerId, p);
+  if (pointers.size === 2) {
+    pinch = spread(); pan = null; hover = null;
+    if (current) { current = null; render(); }  // the first finger was the start of a pinch, not a stroke
+    draw();
+    return;
+  }
+  if (pointers.size > 2) return;
+  if (brush() === 'off' || e.button === 1 || e.button === 2) { pan = p; return; }
+  if (!masks || comparing) return;
+  current = { type: brush(), r: Number($('size').value) / 2 * dpr() / scale, pts: [toImage(p)] };
+  finger = e.pointerType === 'mouse' ? null : p;
+  paintStroke(work.getContext('2d'), current);
+  draw();
+});
+view.addEventListener('pointermove', (e) => {
+  if (!work) return;
+  const p = pos(e);
+  hover = e.pointerType === 'mouse' ? p : null;
+  if (!pointers.has(e.pointerId)) { if (hover) draw(); return; }
+  pointers.set(e.pointerId, p);
+  if (pointers.size >= 2 && pinch) {
+    const next = spread();
+    tx += next.m[0] - pinch.m[0]; ty += next.m[1] - pinch.m[1];
+    zoomAt(next.m[0], next.m[1], next.d / pinch.d);
+    pinch = next;
+  } else if (pan) {
+    tx += p[0] - pan[0]; ty += p[1] - pan[1]; pan = p;
+  } else if (current) {
+    current.pts.push(toImage(p));
+    if (finger) finger = p;
+    paintStroke(work.getContext('2d'), current, current.pts.length - 1);
+  }
+  draw();
+});
+function end(e) {
+  if (!pointers.delete(e.pointerId)) return;
+  if (pointers.size < 2) pinch = null;
+  pan = null;
+  if (current) {
+    const s = current;
+    current = null;
+    // Keep only strokes that touched the picture.
+    const hit = s.pts.some(([x, y]) => x > -s.r && y > -s.r && x < work.width + s.r && y < work.height + s.r);
+    if (e.type !== 'pointercancel' && hit) strokes.push(s);
+    render();
+  } else draw();
+}
+view.addEventListener('pointerup', end);
+view.addEventListener('pointercancel', end);
+view.addEventListener('pointerleave', () => { hover = null; draw(); });
+view.addEventListener('contextmenu', (e) => e.preventDefault());
+view.addEventListener('wheel', (e) => {
+  if (!work) return;
+  e.preventDefault();
+  const p = pos(e);
+  zoomAt(p[0], p[1], Math.exp(-e.deltaY * 0.0015));
+  draw();
+}, { passive: false });
+new ResizeObserver(resize).observe(stage);
+
+$('undo').addEventListener('click', () => { strokes.pop(); render(); });
+$('fit').addEventListener('click', fit);
+
 const compare = $('compare');
-compare.addEventListener('pointerdown', (e) => { compare.setPointerCapture(e.pointerId); render(true); });
-for (const type of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) compare.addEventListener(type, () => render());
-compare.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); render(true); } });
-compare.addEventListener('keyup', () => render());
+const showOriginal = (on) => { comparing = on; draw(); };
+compare.addEventListener('pointerdown', (e) => { compare.setPointerCapture(e.pointerId); showOriginal(true); });
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) compare.addEventListener(type, () => showOriginal(false));
+compare.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); showOriginal(true); } });
+compare.addEventListener('keyup', () => showOriginal(false));
 compare.addEventListener('contextmenu', (e) => e.preventDefault());
 
 $('save').addEventListener('click', () => {
-  render();
   const name = `${fileName}-${mode()}-splash.jpg`;
-  view.toBlob((blob) => {
+  work.toBlob((blob) => {
     const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 60000);

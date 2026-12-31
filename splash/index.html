@@ -8,6 +8,11 @@
 <meta name="theme-color" content="#0d0e11">
 <title>Splasher</title>
 <link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%A8%3C/text%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -36,7 +41,15 @@
     <input type="radio" name="mode" id="person" value="person" checked><label for="person">Person splash</label>
     <input type="radio" name="mode" id="skin" value="skin"><label for="skin">Skin splash</label>
   </div>
+  <div class="modes" role="radiogroup" aria-label="Touch-up brush">
+    <input type="radio" name="brush" id="brush-off" value="off" checked><label for="brush-off">Move</label>
+    <input type="radio" name="brush" id="brush-color" value="color"><label for="brush-color">Restore color</label>
+    <input type="radio" name="brush" id="brush-gray" value="gray"><label for="brush-gray">Remove color</label>
+  </div>
+  <label class="size">Size<input type="range" id="size" min="6" max="90" value="36" disabled></label>
   <div class="row">
+    <button type="button" id="undo" disabled>Undo</button>
+    <button type="button" id="fit">Fit</button>
     <button type="button" id="compare" disabled>Hold: original</button>
     <button type="button" id="save" disabled>Download</button>
   </div>

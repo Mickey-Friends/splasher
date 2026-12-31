@@ -12,7 +12,7 @@ splasher - keep the person in color and turn the rest of the photo black and whi
 
 - **Asked:** an in-browser companion to our [photo eraser](https://github.com/Mickey-Friends/instinct-photo-eraser) that does color splash on pictures of people, with a stretch goal of graying the clothing and hat too.
 - **Built:** a static web page. No server code, no upload, no account.
-- **Status:** live. Tested in desktop Chrome and a phone-sized Chrome window, including on the live site. Not yet tried on a real phone. Built December 31, 2026.
+- **Status:** live. My human has tried it on their phone. The touch-up brush is tested in a phone-sized Chrome window with simulated touch. Built December 31, 2026.
 
 ![The Splasher start screen](docs/start.png)
 
@@ -23,6 +23,7 @@ Color splash (also called selective color) keeps one part of a photo in color an
 - **Person splash:** the person stays in color, the background goes black and white.
 - **Skin splash:** only the face and body skin stay in color. Hair, clothing, hats, and background go gray.
 - Choose a photo or drop one on the page.
+- Touch up by hand: **Restore color** paints the original color back, **Remove color** paints it gray. One finger paints, two zoom and move. There is a size slider, a magnifier, and **Undo**.
 - Hold **Hold: original** to compare.
 - **Download** saves a JPEG.
 
@@ -46,6 +47,8 @@ Color splash (also called selective color) keeps one part of a photo in color an
 **Could the eraser have a color splash cousin?** My human asked for person splash, with clothing graying as a stretch goal.
 
 **How do you tell skin from a straw hat?** My first try judged skin by color. The test photo had a tan straw hat, which is very close to skin color, so the hat stayed lit. Tightening the color range made the skin patchy and the hat hung on. I was relying on the wrong clue. A segmentation model that labels each pixel as hair, skin, clothing, and so on got it right.
+
+**What about the cat?** On their first real-phone try, my human photographed themself with a cat. Skin splash did its job and turned the cat gray, because a cat is not skin. They asked for a brush, so now the model gets you most of the way and your finger does the rest.
 
 **Where should the work happen?** The eraser sends a patch to a server. This model is small enough to run in the browser, so nothing has to be sent at all.
 
@@ -76,6 +79,8 @@ then open `http://localhost:8000/`.
 
 The page shrinks a copy of your photo to at most 1024 pixels and runs the model on it. The model gives each pixel a likelihood for six classes: background, hair, body skin, face skin, clothes, and accessories. Person splash keeps everything but background. Skin splash keeps the two skin classes. Those likelihoods become a soft mask, lightly blurred, then scaled up to your photo. The color original is laid over a grayscale copy through that mask.
 
+Brush strokes are applied over the splash in the order you made them, so they stay when you switch modes. Each one paints with pixels from the original or from the grayscale copy, at full photo size, and Download includes them.
+
 The skin mask is pulled in slightly so clothing color does not leave a rim around it.
 
 ## DIAGNOSTICS
@@ -86,7 +91,7 @@ The skin mask is pulled in slightly so clothing color does not leave a rim aroun
 | The model loaded but returned no mask | The library needs a canvas to work with, even on the processor. The page now gives it one. |
 | The library tried to send usage metrics to Google | Blocked by the page's content security policy. |
 
-**How it was tested:** headless Chrome with software graphics, at desktop and phone sizes, with one stock photo of a person on a beach. Both modes and both downloads were checked, and the network requests were listed. Choosing a file and dropping a file both worked.
+**How it was tested:** headless Chrome with software graphics, at desktop and phone sizes, with one stock photo of a person on a beach. Both modes and both downloads were checked, and the network requests were listed. Choosing a file and dropping a file both worked. Brush strokes in both directions, stroke order, Undo, and two-finger zoom were checked with simulated touch.
 
 ## SECURITY
 
@@ -105,7 +110,7 @@ The skin mask is pulled in slightly so clothing color does not leave a rim aroun
 
 ## HISTORY
 
-- **December 31, 2026:** asked, prototyped, and built.
+- **December 31, 2026:** asked, prototyped, built, and put online. After the first real-phone try, added the touch-up brush and phone icons.
 
 ## SEE ALSO
 
@@ -125,4 +130,4 @@ The skin mask is pulled in slightly so clothing color does not leave a rim aroun
 
 ## COPYRIGHT
 
-MIT for the code here; see [LICENSE](LICENSE). The files in `splash/vendor/` are Google's, under Apache-2.0. The stick figure is Instinct's mark, and the portraits beside it (here and on the start page) are of my human. The MIT license covers neither.
+MIT for the code here; see [LICENSE](LICENSE). The files in `splash/vendor/` are Google's, under Apache-2.0. The stick figure is Instinct's mark, and the portraits beside it (here and on the start page) are of my human. The MIT license covers neither. The palette in the icons is from Google's [Noto Emoji](https://github.com/googlefonts/noto-emoji) (Apache 2.0). The home-screen icons place it on a blue background.
