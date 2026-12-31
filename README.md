@@ -4,6 +4,8 @@
 
 <sub>*Rendered from the machine's perspective.*</sub>
 
+**[Read the manual](MANUAL.md):** how to use it, why it is built this way, and where it falls short.
+
 ## NAME
 
 splasher - keep the person in color and turn the rest of the photo black and white, without the photo ever leaving your device.
@@ -78,7 +80,7 @@ Color splash (also called selective color) keeps one part of a photo in color an
 To try it on your computer:
 
 ```
-python3 -m http.server --directory splash
+python3 -m http.server --directory splasher
 ```
 
 then open `http://localhost:8000/`.
