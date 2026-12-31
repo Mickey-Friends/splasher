@@ -13,6 +13,7 @@ const $ = (id) => document.getElementById(id);
 const view = $('view'), ctx = view.getContext('2d'), stage = $('stage');
 let segmenter, photo, grayPhoto, masks, job = 0, fileName = 'photo';
 let work;  // the result at full size: the splash, then your brush strokes
+let savedStroke;  // the last brush stroke in the photo you saved
 let strokes = [], current = null, finger = null, hover = null, pan = null, pinch = null, comparing = false;
 let scale = 1, fitScale = 1, tx = 0, ty = 0;
 const pointers = new Map();
@@ -238,7 +239,7 @@ async function open(file) {
   $('brush-off').checked = true; brushChanged();
   delete view.dataset.mode;
   $('undo').disabled = true;
-  view.hidden = $('tools').hidden = $('openbtn').hidden = $('help').hidden = false;
+  view.hidden = $('tools').hidden = $('openbtn').hidden = $('help').hidden = $('reset').hidden = false;
   $('empty').hidden = true;
   $('save').disabled = $('compare').disabled = true;
   status('Finding the person (the first time loads about 21 MB)...');
@@ -393,6 +394,21 @@ $('help').addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'E
 $('help').addEventListener('keyup', () => names(false));
 $('help').addEventListener('contextmenu', (e) => e.preventDefault());
 
+/* ---------- reset: back to the start screen ---------- */
+$('reset').addEventListener('click', () => {
+  if (!work) return;
+  if (strokes.length && strokes[strokes.length - 1] !== savedStroke && !confirm('Discard your unsaved touch-ups and start over?')) return;
+  job++;  // a photo still being worked on is dropped
+  photo = grayPhoto = masks = work = savedStroke = undefined;
+  strokes = []; current = finger = hover = pan = pinch = null; comparing = false; fileName = 'photo';
+  pointers.clear();
+  $('person').checked = $('brush-off').checked = true; brushChanged();
+  delete view.dataset.mode;
+  view.hidden = $('tools').hidden = $('openbtn').hidden = $('help').hidden = $('reset').hidden = true;
+  $('empty').hidden = false;
+  names(false); status(''); draw();
+});
+
 $('undo').addEventListener('click', () => { strokes.pop(); render(); });
 $('fit').addEventListener('click', fit);
 
@@ -409,6 +425,7 @@ $('save').addEventListener('click', () => {
   work.toBlob((blob) => {
     const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
     link.click();
+    savedStroke = strokes[strokes.length - 1];
     setTimeout(() => URL.revokeObjectURL(link.href), 60000);
   }, 'image/jpeg', 0.93);
 });
