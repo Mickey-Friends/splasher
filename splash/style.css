@@ -39,6 +39,7 @@ footer{display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px
 .size:has(input:disabled){opacity:.35}
 #save{background:#1f9d57;border-color:#1f9d57;color:#fff;font-weight:600}
 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none;pointer-events:none}
+svg.fit{width:34px;height:34px;stroke-width:1.8}
 header,header *{user-select:none;-webkit-user-select:none}
 .modes label,.row button{display:flex;align-items:center;justify-content:center;gap:2px;flex-direction:column}
 /* Icons only, until the ? button asks for their names. */
