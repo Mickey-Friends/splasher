@@ -129,6 +129,7 @@ function makeGray(source) {
 
 /* ---------- the result: splash first, then brush strokes in the order you made them ---------- */
 function paintStroke(g, s, from = 0) {
+  if (s.type === 'snap') { g.drawImage(s.paint, s.x, s.y, s.w, s.h); return; }
   // The brush paints with pixels from the color original or the gray copy, lined up with the photo.
   const paint = g.createPattern(s.type === 'color' ? photo : grayPhoto, 'no-repeat');
   g.fillStyle = g.strokeStyle = paint;
@@ -154,7 +155,152 @@ function render() {
   view.dataset.mode = mode();
   view.dataset.strokes = strokes.length;
   $('undo').disabled = !strokes.length;
+  // Something to recalculate: brush strokes made since the last time.
+  $('snap').disabled = !strokes.length || strokes[strokes.length - 1].type === 'snap';
   draw();
+}
+
+/* ---------- recalculate: pull the brushed outline onto the edges in the photo ---------- */
+// Which pixels are in color right now (model plus brush), for one rectangle of the photo at scale k.
+function colorMask(x, y, w, h, k) {
+  const out = canvas(Math.round(w * k), Math.round(h * k)), g = out.getContext('2d', { willReadFrequently: true });
+  g.setTransform(out.width / w, 0, 0, out.height / h, -x * out.width / w, -y * out.height / h);
+  g.drawImage(masks[mode()], 0, 0, work.width, work.height);
+  for (const s of strokes) {
+    if (s.type === 'snap') {
+      g.globalCompositeOperation = 'destination-out'; g.drawImage(s.area, s.x, s.y, s.w, s.h);
+      g.globalCompositeOperation = 'lighter'; g.drawImage(s.keep, s.x, s.y, s.w, s.h);
+    } else {
+      g.globalCompositeOperation = s.type === 'color' ? 'source-over' : 'destination-out';
+      brushPath(g, s, s.r, '#000');
+    }
+    g.globalCompositeOperation = 'source-over';
+  }
+  return out;
+}
+
+function brushPath(g, s, r, style) {
+  g.fillStyle = g.strokeStyle = style;
+  g.lineCap = g.lineJoin = 'round';
+  g.lineWidth = 2 * r;
+  g.beginPath();
+  if (s.pts.length === 1) { g.arc(s.pts[0][0], s.pts[0][1], r, 0, 7); g.fill(); return; }
+  for (const [x, y] of s.pts) g.lineTo(x, y);
+  g.stroke();
+}
+
+// How strong the photo's edge is at each pixel, 0 to 255.
+function edgeStrength(rgba, w, h) {
+  const n = w * h, out = new Uint8Array(n);
+  const soft = [0, 1, 2].map((c) => boxMean(Float32Array.from({ length: n }, (_, i) => rgba[i * 4 + c]), w, h, 2));
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x, l = x ? i - 1 : i, r = x < w - 1 ? i + 1 : i, u = y ? i - w : i, d = y < h - 1 ? i + w : i;
+    let sum = 0;
+    for (const c of soft) sum += (c[r] - c[l]) ** 2 + (c[d] - c[u]) ** 2;
+    out[i] = Math.min(255, 1.5 * Math.sqrt(sum));
+  }
+  return out;
+}
+
+// Re-decide a band of pixels along the outline, only near the new strokes. The two sides grow into
+// the band from what is certain, taking the flattest pixels first, so they meet on the photo's edges.
+// Where there is no edge to find, they meet on a smoothed version of your own line.
+function snapEdges() {
+  let first = strokes.length;
+  while (first && strokes[first - 1].type !== 'snap') first--;
+  const fresh = strokes.slice(first);
+  if (!fresh.length) return false;
+  const radii = fresh.map((s) => s.r).sort((a, b) => a - b), r = radii[radii.length >> 1];
+  const reach = Math.max(6, Math.min(r * 0.7, Math.max(work.width, work.height) / 40));
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const s of fresh) for (const [px, py] of s.pts) {
+    x0 = Math.min(x0, px - s.r); y0 = Math.min(y0, py - s.r); x1 = Math.max(x1, px + s.r); y1 = Math.max(y1, py + s.r);
+  }
+  const pad = reach * 2;
+  x0 = Math.max(0, Math.floor(x0 - pad)); y0 = Math.max(0, Math.floor(y0 - pad));
+  x1 = Math.min(work.width, Math.ceil(x1 + pad)); y1 = Math.min(work.height, Math.ceil(y1 + pad));
+  const bw = x1 - x0, bh = y1 - y0;
+  if (bw < 4 || bh < 4) return false;
+  const k = Math.min(1, Math.sqrt(1.5e6 / (bw * bh)));  // enough detail, without stalling a phone
+  const mask = colorMask(x0, y0, bw, bh, k), w = mask.width, h = mask.height, n = w * h;
+  const rect = () => {
+    const c = canvas(w, h), g = c.getContext('2d', { willReadFrequently: true });
+    g.setTransform(w / bw, 0, 0, h / bh, -x0 * w / bw, -y0 * h / bh);
+    return [c, g];
+  };
+  const alpha = mask.getContext('2d').getImageData(0, 0, w, h).data;
+  const was = Uint8Array.from({ length: n }, (_, i) => (alpha[i * 4 + 3] > 127 ? 1 : 0));
+  const [, near] = rect();
+  for (const s of fresh) brushPath(near, s, s.r + reach, '#000');
+  const nearData = near.getImageData(0, 0, w, h).data;
+  const band = Math.max(3, Math.round(reach * k));
+
+  const around = (i, fn) => {
+    const x = i % w;
+    if (x > 0) fn(i - 1);
+    if (x < w - 1) fn(i + 1);
+    if (i >= w) fn(i - w);
+    if (i < n - w) fn(i + w);
+  };
+  // Distance from the current outline; pixels within the band are up for grabs.
+  const open = new Uint8Array(n);
+  let front = [];
+  for (let i = 0; i < n; i++) around(i, (j) => { if (was[j] !== was[i] && !open[i] && nearData[i * 4 + 3] > 127) { open[i] = 1; front.push(i); } });
+  for (let step = 1; step < band && front.length; step++) {
+    const next = [];
+    for (const i of front) around(i, (j) => { if (!open[j] && nearData[j * 4 + 3] > 127) { open[j] = 1; next.push(j); } });
+    front = next;
+  }
+
+  const [, pic] = rect();
+  pic.drawImage(photo, 0, 0);
+  const edge = edgeStrength(pic.getImageData(0, 0, w, h).data, w, h);
+  const rs = Math.max(2, band >> 1);
+  const smooth = boxMean(boxMean(Float32Array.from(was), w, h, rs), w, h, rs);
+  const label = Int8Array.from({ length: n }, (_, i) => (open[i] ? -1 : was[i]));
+  const queue = Array.from({ length: 280 }, () => []);
+  let level = 0;
+  const offer = (j, side) => {
+    if (label[j] !== -1) return;
+    const cost = Math.min(279, Math.round(edge[j] + 24 * (side ? 1 - smooth[j] : smooth[j])));
+    queue[cost].push(j * 2 + side);
+    if (cost < level) level = cost;
+  };
+  for (let i = 0; i < n; i++) if (label[i] !== -1) around(i, (j) => offer(j, label[i]));
+  while (level < queue.length) {
+    const item = queue[level].pop();
+    if (item === undefined) { level++; continue; }
+    const j = item >> 1, side = item & 1;
+    if (label[j] !== -1) continue;
+    label[j] = side;
+    around(j, (m) => offer(m, side));
+  }
+
+  // Soften by a pixel, then keep the change as one step that Undo can take back.
+  const soft = boxMean(Float32Array.from({ length: n }, (_, i) => (label[i] === -1 ? was[i] : label[i])), w, h, 1);
+  const area = new ImageData(w, h), keep = new ImageData(w, h);
+  const touched = Uint8Array.from(open);
+  for (let i = 0; i < n; i++) if (open[i]) around(i, (j) => { touched[j] = 1; });
+  for (let i = 0; i < n; i++) {
+    if (!touched[i]) continue;
+    area.data[i * 4 + 3] = 255;
+    keep.data[i * 4 + 3] = Math.round(soft[i] * 255);
+  }
+  const put = (data) => { const c = canvas(w, h); c.getContext('2d').putImageData(data, 0, 0); return c; };
+  const step = { type: 'snap', x: x0, y: y0, w: bw, h: bh, r, pts: [], area: put(area), keep: put(keep) };
+  // What that rectangle should now look like: color where kept, gray elsewhere.
+  const color = canvas(bw, bh), c = color.getContext('2d');
+  c.drawImage(photo, -x0, -y0);
+  c.globalCompositeOperation = 'destination-in';
+  c.drawImage(step.keep, 0, 0, bw, bh);
+  step.paint = canvas(bw, bh);
+  const p = step.paint.getContext('2d');
+  p.drawImage(grayPhoto, -x0, -y0);
+  p.drawImage(color, 0, 0);
+  p.globalCompositeOperation = 'destination-in';
+  p.drawImage(step.area, 0, 0, bw, bh);
+  strokes.push(step);
+  return true;
 }
 
 /* ---------- the screen: zoom, pan, brush outline and magnifier ---------- */
@@ -238,7 +384,7 @@ async function open(file) {
   strokes = []; current = null; pointers.clear(); pan = pinch = null;
   $('brush-off').checked = true; brushChanged();
   delete view.dataset.mode;
-  $('undo').disabled = true;
+  $('undo').disabled = $('snap').disabled = true;
   view.hidden = $('tools').hidden = $('openbtn').hidden = $('help').hidden = $('reset').hidden = false;
   $('empty').hidden = true;
   $('save').disabled = $('compare').disabled = true;
@@ -411,6 +557,23 @@ $('reset').addEventListener('click', () => {
 
 $('undo').addEventListener('click', () => { strokes.pop(); render(); });
 $('fit').addEventListener('click', fit);
+$('snap').addEventListener('click', async () => {
+  if (!masks || current || $('snap').disabled) return;
+  const mine = job;
+  $('snap').disabled = true;
+  status('Snapping your brush edges to the photo...');
+  await nextFrame();
+  if (mine !== job) return;
+  try {
+    const done = snapEdges();
+    render();
+    status(done ? 'Edges recalculated. Undo to go back.' : '');
+  } catch (e) {
+    console.error(e);
+    render();
+    status('Could not recalculate those edges.');
+  }
+});
 
 const compare = $('compare');
 const showOriginal = (on) => { comparing = on; draw(); };

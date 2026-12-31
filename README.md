@@ -33,6 +33,7 @@ Color splash (also called selective color) keeps one part of a photo in color an
 - Hold **Hold: original** to compare.
 - **Save** downloads a JPEG.
 - Buttons are icons. Press and hold **?** to see their names, as in the eraser. Reset takes you back to the start screen.
+- After brushing, the wand (Recalculate edges) pulls your rough outline onto the real edges in the photo. Undo takes it back.
 
 ## REQUIREMENTS
 
