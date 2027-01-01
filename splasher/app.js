@@ -583,8 +583,20 @@ compare.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Ent
 compare.addEventListener('keyup', () => showOriginal(false));
 compare.addEventListener('contextmenu', (e) => e.preventDefault());
 
+// Keep the source name and effect, but give each download its own UTC time and page token.
+// The time advances even if two saves happen in one millisecond or the clock goes back.
+const downloadPageToken = Array.from(crypto.getRandomValues(new Uint8Array(4)),
+  byte => byte.toString(16).padStart(2, '0')).join('');
+let lastDownloadMillis = 0;
+function downloadName(name) {
+  lastDownloadMillis = Math.max(Date.now(), lastDownloadMillis + 1);
+  const stamp = new Date(lastDownloadMillis).toISOString().replace(/[-:.]/g, '');
+  const dot = name.lastIndexOf('.');
+  return `${name.slice(0, dot)}-${stamp}-${downloadPageToken}${name.slice(dot)}`;
+}
+
 $('save').addEventListener('click', () => {
-  const name = `${fileName}-${mode()}-splash.jpg`;
+  const name = downloadName(`${fileName}-${mode()}-splash.jpg`);
   work.toBlob((blob) => {
     const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
     link.click();

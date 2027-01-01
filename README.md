@@ -74,6 +74,8 @@ Color splash (also called selective color) keeps one part of a photo in color an
 
 ## INSTALLATION
 
+Before uploading changed files, run `python3 tools/stamp_build.py` from the repository root. It puts a UTC `YYYYMMDDHHMMSS` build identifier on the start screen and refreshes the asset version. The checked-in page already has a stamp if you are installing it as-is.
+
 1. Copy the `splasher/` folder to your web site, keeping the hidden `.htaccess` files (they set file types, compression, and caching).
 2. Open `https://YOUR-SITE/splasher/`.
 

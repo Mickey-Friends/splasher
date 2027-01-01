@@ -48,3 +48,8 @@ header,header *{user-select:none;-webkit-user-select:none}
 .row button{display:flex;align-items:center;justify-content:center}
 .modes input:not(:checked)+label span,.row button span,header .icon span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .tipname{position:fixed;z-index:10;pointer-events:none;background:#fff;color:#111;font:600 12px/1 system-ui,sans-serif;padding:5px 7px;border-radius:6px;white-space:nowrap;box-shadow:0 2px 8px #000a}
+
+/* A build stamp belongs to the start screen, not the photo editor. The auto margins keep the
+   content centred and the stamp in the bottom left, and on short screens it follows the content. */
+#empty>:first-child{margin-top:auto}
+#empty .build-id{margin-top:auto;align-self:flex-start;margin-left:calc(-16px + env(safe-area-inset-left));margin-bottom:calc(-18px + env(safe-area-inset-bottom));font:10px/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#8e99a9}
