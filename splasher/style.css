@@ -53,3 +53,9 @@ header,header *{user-select:none;-webkit-user-select:none}
    content centred and the stamp in the bottom left, and on short screens it follows the content. */
 #empty>:first-child{margin-top:auto}
 #empty .build-id{margin-top:auto;align-self:flex-start;margin-left:calc(-16px + env(safe-area-inset-left));margin-bottom:calc(-18px + env(safe-area-inset-bottom));font:10px/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#8e99a9}
+
+/* Start screen color. The photo editor stays dark. */
+body:has(#empty:not([hidden])),body:has(#empty:not([hidden])) #stage{background:#66662B}
+body:has(#empty:not([hidden])) header{color:#FFF8EE}
+#empty,#empty .private,#empty #credit a{color:#FFF8EE}
+#empty .build-id{color:#FFF8EE;opacity:.8}
